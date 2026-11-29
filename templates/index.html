@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minhas Tarefas Full-Stack</title>
+    <style>
+        body { font-family: sans-serif; background: #121214; color: #e1e1e6; padding: 20px; max-width: 500px; margin: auto; }
+        h2 { color: #8257e5; text-align: center; margin-bottom: 5px; }
+        .sub { text-align: center; color: #a8a8b3; font-size: 14px; margin-bottom: 20px; }
+        .form { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+        .linha-input { display: flex; gap: 8px; }
+        input, select { padding: 12px; border-radius: 6px; border: 1px solid #323238; background: #202024; color: white; font-size: 15px; }
+        input { flex: 1; }
+        button { padding: 12px 16px; border-radius: 6px; border: none; background: #8257e5; color: white; font-weight: bold; cursor: pointer; }
+        .item { display: flex; justify-content: space-between; align-items: center; background: #202024; padding: 12px; border-radius: 6px; margin-bottom: 10px; }
+        .info { display: flex; flex-direction: column; gap: 4px; }
+        .tag { font-size: 11px; background: #323238; color: #04d361; padding: 2px 8px; border-radius: 12px; width: fit-content; font-weight: bold; }
+        .feita { text-decoration: line-through; color: #7c7c8a; }
+        .acoes button { margin-left: 5px; padding: 6px 10px; font-size: 14px; }
+        .btn-ok { background: #04d361; color: #121214; }
+        .btn-del { background: #f75a68; }
+    </style>
+</head>
+<body>
+    <h2>Minhas Tarefas</h2>
+    <div class="sub" id="contador">Carregando...</div>
+
+    <div class="form">
+        <input type="text" id="novaTarefa" placeholder="Digite uma tarefa...">
+        <div class="linha-input">
+            <select id="categoria" style="flex: 1;">
+                <option value="Escola">Escola</option>
+                <option value="Estudos TI">Estudos TI</option>
+                <option value="Pessoal">Pessoal</option>
+            </select>
+            <button onclick="adicionar()">Adicionar</button>
+        </div>
+    </div>
+
+    <div id="lista"></div>
+
+    <script>
+        async function carregar() {
+            const res = await fetch('/tarefas');
+            const tarefas = await res.json();
+            const pendentes = tarefas.filter(t => !t.concluida).length;
+            document.getElementById('contador').innerText = `${pendentes} pendente(s) de ${tarefas.length} tarefa(s)`;
+
+            const div = document.getElementById('lista');
+            div.innerHTML = '';
+            tarefas.forEach(t => {
+                div.innerHTML += `
+                    <div class="item">
+                        <div class="info">
+                            <span class="tag">${t.categoria}</span>
+                            <span class="${t.concluida ? 'feita' : ''}">${t.titulo}</span>
+                        </div>
+                        <div class="acoes">
+                            ${!t.concluida ? `<button class="btn-ok" onclick="concluir(${t.id})">✓</button>` : ''}
+                            <button class="btn-del" onclick="apagar(${t.id})">✕</button>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        async function adicionar() {
+            const input = document.getElementById('novaTarefa');
+            const cat = document.getElementById('categoria').value;
+            if (!input.value.trim()) return;
+            await fetch(`/tarefas/nova/${encodeURIComponent(cat)}/${encodeURIComponent(input.value)}`);
+            input.value = '';
+            carregar();
+        }
+
+        async function concluir(id) {
+            await fetch('/tarefas/concluir/' + id);
+            carregar();
+        }
+
+        async function apagar(id) {
+            await fetch('/tarefas/apagar/' + id);
+            carregar();
+        }
+
+        carregar();
+    </script>
+</body>
+</html>
